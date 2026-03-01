@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Student Cloud Pro System</title>
+
+<style>
+body{
+  font-family: Arial;
+  background: linear-gradient(135deg,#4e73df,#1cc88a);
+  text-align:center;
+  color:white;
+}
+.box{
+  background:white;
+  color:black;
+  width:600px;
+  margin:40px auto;
+  padding:20px;
+  border-radius:15px;
+}
+input{ width:90%; padding:8px; margin:5px;}
+button{ padding:8px 15px; margin:5px; cursor:pointer;}
+table{ width:100%; margin-top:15px; border-collapse:collapse;}
+th,td{ border:1px solid gray; padding:5px;}
+.admin-only{ display:none; }
+</style>
+</head>
+<body>
+
+<h1>📚 Student Cloud Pro System</h1>
+
+<div id="loginBox" class="box">
+  <h2>Login</h2>
+  <input id="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+  <br>
+  <button onclick="register()">Register</button>
+  <button onclick="login()">Login</button>
+  <br>
+  <button onclick="loginGoogle()">Login with Google</button>
+  <p id="error" style="color:red;"></p>
+</div>
+
+<div id="mainBox" class="box" style="display:none;">
+  <p id="welcome"></p>
+  <button onclick="logout()">Logout</button>
+
+  <div id="adminSection" class="admin-only">
+    <h2>Add Student (Admin Only)</h2>
+    <input id="name" placeholder="Name">
+    <input id="grade" placeholder="Grade">
+    <input id="height" placeholder="Height (cm)">
+    <input id="weight" placeholder="Weight (kg)">
+    <button onclick="addStudent()">Add Student</button>
+  </div>
+
+  <h2>Student List</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Grade</th>
+        <th>Height</th>
+        <th>Weight</th>
+        <th>BMI</th>
+      </tr>
+    </thead>
+    <tbody id="studentTable"></tbody>
+  </table>
+</div>
+
+<script type="module">
+
+// 🔥 ใส่ config ของตัวเอง
+// Import the functions you need from the SDKs you need
+// import { initializeApp } from "firebase/app";
+// import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCWFJctDTsSAy5WE97lfrkBW7TIH4S42fo",
+  authDomain: "student-database-2568.firebaseapp.com",
+  projectId: "student-database-2568",
+  storageBucket: "student-database-2568.firebasestorage.app",
+  messagingSenderId: "120741117456",
+  appId: "1:120741117456:web:10b78a22006464fd1f5495",
+  measurementId: "G-CZY1M5HTCC"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+signOut, GoogleAuthProvider, signInWithPopup, onAuthStateChanged }
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, onSnapshot,
+getDocs } 
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let isAdmin = false;
+
+window.register = () => {
+  createUserWithEmailAndPassword(auth,email.value,password.value)
+  .catch(err=> error.innerText=err.message);
+};
+
+window.login = () => {
+  signInWithEmailAndPassword(auth,email.value,password.value)
+  .catch(err=> error.innerText=err.message);
+};
+
+window.loginGoogle = () => {
+  const provider = new GoogleAuthProvider();
+  signInWithPopup(auth,provider)
+  .catch(err=> error.innerText=err.message);
+};
+
+window.logout = () => signOut(auth);
+
+onAuthStateChanged(auth, async (user)=>{
+  if(user){
+    loginBox.style.display="none";
+    mainBox.style.display="block";
+    welcome.innerText="Welcome: "+user.email;
+
+    await checkAdmin(user.email);
+    loadStudents();
+  }else{
+    loginBox.style.display="block";
+    mainBox.style.display="none";
+  }
+});
+
+async function checkAdmin(userEmail){
+  const snapshot = await getDocs(collection(db,"admins"));
+  isAdmin = false;
+
+  snapshot.forEach(doc=>{
+    if(doc.data().email === userEmail){
+      isAdmin = true;
+    }
+  });
+
+  if(isAdmin){
+    adminSection.style.display="block";
+  }
+}
+
+window.addStudent = async () => {
+  if(!isAdmin) return;
+
+  let bmi=(weight.value/((height.value/100)*(height.value/100))).toFixed(2);
+
+  await addDoc(collection(db,"students"),{
+    name:name.value,
+    grade:grade.value,
+    height:height.value,
+    weight:weight.value,
+    bmi:bmi
+  });
+
+  name.value="";
+  grade.value="";
+  height.value="";
+  weight.value="";
+};
+
+function loadStudents(){
+  onSnapshot(collection(db,"students"), snapshot=>{
+    studentTable.innerHTML="";
+    snapshot.forEach(doc=>{
+      let s=doc.data();
+      studentTable.innerHTML+=`
+        <tr>
+          <td>${s.name}</td>
+          <td>${s.grade}</td>
+          <td>${s.height}</td>
+          <td>${s.weight}</td>
+          <td>${s.bmi}</td>
+        </tr>`;
+    });
+  });
+}
+
+</script>
+
+</body>
+</html>
